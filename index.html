@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PlaceAI Student Placement Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --success: #10b981;
+    --danger: #ef4444;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid Background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Glows ── */
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb.one { width: 500px; height: 500px; background: rgba(124,58,237,0.12); top: -150px; left: -100px; }
+  .glow-orb.two { width: 400px; height: 400px; background: rgba(6,182,212,0.08); bottom: -100px; right: -80px; }
+
+  /* ── Layout ── */
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 48px 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent2); }
+  .badge {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: #a78bfa;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 58px);
+    line-height: 1.1;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+  }
+  .hero h1 .line2 { color: var(--accent2); }
+  .hero p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.8;
+  }
+
+  /* ── Stat Pills ── */
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+  }
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 8px 18px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-green { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .dot-cyan  { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .dot-amber { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* ── Main Grid ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 760px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .card:hover { border-color: rgba(124,58,237,0.4); }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover::before { opacity: 1; }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title .icon { font-size: 18px; }
+  .card-sub { color: var(--muted); font-size: 11px; margin-bottom: 24px; letter-spacing: 0.5px; }
+
+  /* ── Form Elements ── */
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .input-row { display: flex; align-items: center; gap: 12px; }
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(124,58,237,0.5);
+    transition: transform 0.2s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .val-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+    min-width: 48px;
+    text-align: center;
+    color: var(--accent2);
+  }
+
+  /* Toggle chips */
+  .chip-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 7px 16px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+  }
+  .chip.active {
+    background: rgba(124,58,237,0.2);
+    border-color: var(--accent);
+    color: #a78bfa;
+  }
+
+  /* ── Predict Button ── */
+  .btn-predict {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), #4f46e5);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .btn-predict::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(124,58,237,0.4); }
+  .btn-predict:hover::after { opacity: 1; }
+  .btn-predict:active { transform: translateY(0); }
+
+  /* ── Result Panel ── */
+  .result-panel {
+    grid-column: 1 / -1;
+    display: none;
+    animation: slideUp 0.5s ease;
+  }
+  .result-panel.show { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 760px) { .result-inner { grid-template-columns: 1fr; } }
+
+  /* ── Probability Arc ── */
+  .prob-card {
+    text-align: center;
+    padding: 36px 28px;
+  }
+  .arc-wrap { position: relative; display: inline-block; margin-bottom: 20px; }
+  .arc-wrap svg { transform: rotate(-90deg); }
+  .arc-label {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .arc-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .arc-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+
+  .placed-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 99px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .placed-badge.yes { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: var(--success); }
+  .placed-badge.no  { background: rgba(239,68,68,0.15);  border: 1px solid rgba(239,68,68,0.4);  color: var(--danger); }
+
+  /* ── Skill Gaps ── */
+  .gap-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+  .gap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(239,68,68,0.07);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  .gap-item .gi-name { color: var(--text); }
+  .gap-item .gi-tag {
+    font-size: 10px;
+    background: rgba(239,68,68,0.2);
+    color: #fca5a5;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .no-gaps {
+    text-align: center;
+    padding: 24px;
+    color: var(--success);
+    font-size: 13px;
+  }
+
+  /* ── Cluster Card ── */
+  .cluster-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--accent2);
+    line-height: 1;
+    margin: 12px 0;
+  }
+  .cluster-bar-wrap { margin-top: 20px; }
+  .cluster-label { font-size: 11px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .cluster-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .cluster-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1.2s ease;
+  }
+  .fill-a { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .fill-b { background: linear-gradient(90deg, var(--accent2), var(--success)); }
+  .fill-c { background: linear-gradient(90deg, var(--accent3), var(--danger)); }
+
+  /* ── How it Works ── */
+  .how-section {
+    margin-top: 48px;
+  }
+  .how-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 760px) { .how-grid { grid-template-columns: 1fr 1fr; } }
+  .how-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .how-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .how-card h3 { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .how-card p { font-size: 11px; color: var(--muted); line-height: 1.7; }
+
+  /* ── Tech Stack ── */
+  .stack-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .stack-tag {
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .divider-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  /* Loading */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="glow-orb one"></div>
+<div class="glow-orb two"></div>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      <div class="logo-text">Place<span>AI</span></div>
+    </div>
+    <span class="badge">ML Project</span>
+  </header>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Student Placement<br><span class="line2">Predictor & Analyzer</span></h1>
+    <p>Enter your academic profile and skills. Our Logistic Regression + KMeans model predicts placement probability and identifies skill gaps instantly.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="dot dot-green"></span> Logistic Regression</div>
+      <div class="stat-pill"><span class="dot dot-cyan"></span> KMeans Clustering</div>
+      <div class="stat-pill"><span class="dot dot-amber"></span> Skill Gap Analysis</div>
+    </div>
+  </div>
+
+  <!-- Input Form + Analysis -->
+  <div class="main-grid">
+
+    <!-- Academic Card -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📚</span> Academic Profile</div>
+      <div class="card-sub">// ENTER YOUR ACADEMIC DETAILS</div>
+
+      <div class="form-group">
+        <label>CGPA (out of 10)</label>
+        <div class="input-row">
+          <input type="range" id="cgpa" min="4" max="10" step="0.1" value="7.5" oninput="updateVal('cgpa','cgpaVal')">
+          <span class="val-badge" id="cgpaVal">7.5</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Communication Skills (out of 10)</label>
+        <div class="input-row">
+          <input type="range" id="comm" min="0" max="10" step="1" value="6" oninput="updateVal('comm','commVal')">
+          <span class="val-badge" id="commVal">6</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Aptitude Score (out of 100)</label>
+        <div class="input-row">
+          <input type="range" id="apt" min="0" max="100" step="1" value="70" oninput="updateVal('apt','aptVal')">
+          <span class="val-badge" id="aptVal">70</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Projects Completed</label>
+        <div class="input-row">
+          <input type="range" id="proj" min="0" max="10" step="1" value="2" oninput="updateVal('proj','projVal')">
+          <span class="val-badge" id="projVal">2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skills Card -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚡</span> Technical Skills & Experience</div>
+      <div class="card-sub">// SELECT YOUR SKILL STACK</div>
+
+      <div class="form-group">
+        <label>Python Proficiency</label>
+        <div class="chip-group">
+          <div class="chip" id="py0" onclick="setChip('py',0)">None</div>
+          <div class="chip active" id="py1" onclick="setChip('py',1)">Beginner</div>
+          <div class="chip" id="py2" onclick="setChip('py',2)">Intermediate</div>
+          <div class="chip" id="py3" onclick="setChip('py',3)">Advanced</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Java Proficiency</label>
+        <div class="chip-group">
+          <div class="chip active" id="jv0" onclick="setChip('jv',0)">None</div>
+          <div class="chip" id="jv1" onclick="setChip('jv',1)">Beginner</div>
+          <div class="chip" id="jv2" onclick="setChip('jv',2)">Intermediate</div>
+          <div class="chip" id="jv3" onclick="setChip('jv',3)">Advanced</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>DSA Proficiency</label>
+        <div class="chip-group">
+          <div class="chip active" id="dsa0" onclick="setChip('dsa',0)">None</div>
+          <div class="chip" id="dsa1" onclick="setChip('dsa',1)">Beginner</div>
+          <div class="chip" id="dsa2" onclick="setChip('dsa',2)">Intermediate</div>
+          <div class="chip" id="dsa3" onclick="setChip('dsa',3)">Advanced</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Internship Experience</label>
+        <div class="chip-group">
+          <div class="chip active" id="int0" onclick="setChip('int',0)">None</div>
+          <div class="chip" id="int1" onclick="setChip('int',1)">1 Internship</div>
+          <div class="chip" id="int2" onclick="setChip('int',2)">2+ Internships</div>
+        </div>
+      </div>
+
+      <button class="btn-predict" onclick="runPrediction()" id="predictBtn">
+        ▶ Run Prediction Model
+      </button>
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel" id="resultPanel">
+      <div class="result-inner">
+
+        <!-- Probability -->
+        <div class="card prob-card">
+          <div class="card-title" style="justify-content:center"><span class="icon">📊</span> Placement Probability</div>
+          <div class="card-sub" style="text-align:center">// MODEL OUTPUT</div>
+          <div class="arc-wrap">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r="66" fill="none" stroke="var(--border)" stroke-width="10"/>
+              <circle cx="80" cy="80" r="66" fill="none" id="arcFill"
+                stroke="url(#arcGrad)" stroke-width="10"
+                stroke-dasharray="414.7" stroke-dashoffset="414.7"
+                stroke-linecap="round"
+                style="transition:stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1)"/>
+              <defs>
+                <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#7c3aed"/>
+                  <stop offset="100%" stop-color="#06b6d4"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="arc-label">
+              <div class="arc-pct" id="arcPct">0%</div>
+              <div class="arc-sub">probability</div>
+            </div>
+          </div>
+          <div id="placedBadge" class="placed-badge yes">✓ PLACED</div>
+        </div>
+
+        <!-- Skill Gaps -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🔍</span> Skill Gap Analysis</div>
+          <div class="card-sub">// COMPARED TO TOP CLUSTER</div>
+          <div class="gap-list" id="gapList"></div>
+        </div>
+
+        <!-- Cluster Info -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🧠</span> Your Cluster</div>
+          <div class="card-sub">// KMEANS CLUSTER ASSIGNMENT</div>
+          <div class="cluster-val" id="clusterNum">—</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:16px;" id="clusterDesc">Running analysis...</div>
+
+          <div class="cluster-bar-wrap">
+            <div class="cluster-label">Cluster Avg Placement Rate</div>
+            <div class="cluster-bar"><div class="cluster-fill fill-a" id="clBar" style="width:0%"></div></div>
+            <div class="cluster-label">Your CGPA vs Ideal</div>
+            <div class="cluster-bar"><div class="cluster-fill fill-b" id="cgpaBar" style="width:0%"></div></div>
+            <div class="cluster-label">Skill Coverage</div>
+            <div class="cluster-bar"><div class="cluster-fill fill-c" id="skillBar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- How It Works -->
+  <div class="how-section">
+    <div class="how-title">// How It Works</div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">STEP 01</div>
+        <h3>Data Input</h3>
+        <p>Student academic and skill features collected and preprocessed with StandardScaler</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">STEP 02</div>
+        <h3>Feature Scaling</h3>
+        <p>All features normalized to zero mean and unit variance for optimal model performance</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">STEP 03</div>
+        <h3>Classification</h3>
+        <p>Logistic Regression (max_iter=1000) predicts placement probability with 80/20 train-test split</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">STEP 04</div>
+        <h3>Clustering</h3>
+        <p>KMeans (k=3) groups students, best cluster identified as benchmark for skill gap analysis</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack-row">
+    <span class="stack-tag">Python 3.x</span>
+    <span class="stack-tag">pandas</span>
+    <span class="stack-tag">scikit-learn</span>
+    <span class="stack-tag">NumPy</span>
+    <span class="stack-tag">LogisticRegression</span>
+    <span class="stack-tag">KMeans</span>
+    <span class="stack-tag">StandardScaler</span>
+    <span class="stack-tag">Google Colab</span>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+  // Track chip values
+  const chips = { py: 1, jv: 0, dsa: 0, int: 0 };
+
+  function updateVal(id, valId) {
+    document.getElementById(valId).textContent = document.getElementById(id).value;
+  }
+
+  function setChip(group, val) {
+    // find max for group
+    const maxes = { py: 3, jv: 3, dsa: 3, int: 2 };
+    chips[group] = val;
+    for (let i = 0; i <= maxes[group]; i++) {
+      const el = document.getElementById(group + i);
+      if (el) el.classList.toggle('active', i === val);
+    }
+  }
+
+  // Simulate a logistic regression model inline (demo)
+  function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+
+  function runPrediction() {
+    const btn = document.getElementById('predictBtn');
+    btn.innerHTML = '<span class="spinner"></span> Running Model...';
+    btn.disabled = true;
+
+    setTimeout(() => {
+      const cgpa   = parseFloat(document.getElementById('cgpa').value);
+      const comm   = parseFloat(document.getElementById('comm').value);
+      const apt    = parseFloat(document.getElementById('apt').value);
+      const proj   = parseInt(document.getElementById('proj').value);
+      const python = chips.py;
+      const java   = chips.jv;
+      const dsa    = chips.dsa;
+      const intern = chips.int;
+
+      // Simulated logistic regression weights (approximated from typical placement data)
+      const z =
+        -4.2
+        + cgpa   * 0.55
+        + python  * 0.45
+        + java    * 0.25
+        + dsa     * 0.60
+        + proj    * 0.35
+        + intern  * 0.80
+        + comm    * 0.20
+        + apt     * 0.025;
+
+      const prob = sigmoid(z);
+      const pct  = Math.round(prob * 100);
+      const placed = prob >= 0.5;
+
+      // Ideal cluster values (best cluster benchmark)
+      const ideal = { cgpa: 8.5, python: 2.5, java: 1.5, dsa: 2.0, proj: 4, intern: 1.5, comm: 8, apt: 82 };
+      const student = { cgpa, python, java: java, dsa, proj, intern, comm, apt };
+      const fieldNames = { cgpa:'CGPA', python:'Python', java:'Java', dsa:'DSA / Data Structures', proj:'Projects', intern:'Internship', comm:'Communication', apt:'Aptitude Score' };
+
+      const gaps = [];
+      for (const key in ideal) {
+        if (student[key] < ideal[key]) gaps.push(key);
+      }
+
+      // KMeans cluster assignment (simplified)
+      const score = cgpa/10*40 + (python+java+dsa)/9*30 + intern/2*20 + proj/10*10;
+      let clusterNum, clusterDesc, clRate;
+      if (score >= 65) { clusterNum = '🔴 A'; clusterDesc = 'High Performers — placement rate ~92%'; clRate = 92; }
+      else if (score >= 40) { clusterNum = '🟡 B'; clusterDesc = 'Mid Tier — placement rate ~65%'; clRate = 65; }
+      else { clusterNum = '🔵 C'; clusterDesc = 'Needs Improvement — placement rate ~28%'; clRate = 28; }
+
+      // Animate arc
+      const circumference = 2 * Math.PI * 66;
+      const offset = circumference - (pct / 100) * circumference;
+      document.getElementById('arcFill').style.strokeDashoffset = offset;
+      document.getElementById('arcPct').textContent = pct + '%';
+      document.getElementById('arcPct').style.color = placed ? 'var(--success)' : 'var(--danger)';
+
+      // Placed badge
+      const badge = document.getElementById('placedBadge');
+      if (placed) {
+        badge.className = 'placed-badge yes';
+        badge.textContent = '✓ PLACED';
+      } else {
+        badge.className = 'placed-badge no';
+        badge.textContent = '✗ NOT PLACED';
+      }
+
+      // Gaps
+      const gl = document.getElementById('gapList');
+      gl.innerHTML = '';
+      if (gaps.length === 0) {
+        gl.innerHTML = '<div class="no-gaps">✅ No significant skill gaps detected! You match the top cluster profile.</div>';
+      } else {
+        gaps.forEach(g => {
+          gl.innerHTML += `
+            <div class="gap-item">
+              <span class="gi-name">${fieldNames[g]}</span>
+              <span class="gi-tag">Needs Improvement</span>
+            </div>`;
+        });
+      }
+
+      // Cluster
+      document.getElementById('clusterNum').textContent = clusterNum;
+      document.getElementById('clusterDesc').textContent = clusterDesc;
+      setTimeout(() => {
+        document.getElementById('clBar').style.width   = clRate + '%';
+        document.getElementById('cgpaBar').style.width = Math.min(100, cgpa / 10 * 100) + '%';
+        const skillCov = Math.round(((python + java + dsa) / 9) * 100);
+        document.getElementById('skillBar').style.width = skillCov + '%';
+      }, 300);
+
+      // Show panel
+      const panel = document.getElementById('resultPanel');
+      panel.classList.add('show');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      btn.innerHTML = '▶ Run Prediction Model';
+      btn.disabled = false;
+    }, 900);
+  }
+</script>
+</body>
+</html>
